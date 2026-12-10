@@ -58,9 +58,9 @@ const Property = () => {
   const filteredProperties = useMemo(() => {
     return properties
       .filter((p) => {
-        // Location filter (handles string or object location safely)
+        // Location filter (handles string or object location safely and multi-word queries)
         if (locationInput.trim()) {
-          const loc = locationInput.toLowerCase();
+          const loc = locationInput.toLowerCase().trim();
           const locStr = (
             typeof p.location === 'string'
               ? p.location
@@ -72,18 +72,38 @@ const Property = () => {
               ? p.address
               : (p.location?.address || '')
           ).toLowerCase();
-          const matchLoc = locStr.includes(loc) || titleStr.includes(loc) || addrStr.includes(loc);
+          const combined = `${locStr} ${titleStr} ${addrStr}`.replace(/[,|]+/g, ' ');
+          const tokens = loc.replace(/[,|]+/g, ' ').split(/\s+/).filter(Boolean);
+          const matchLoc =
+            locStr.includes(loc) ||
+            titleStr.includes(loc) ||
+            addrStr.includes(loc) ||
+            (tokens.length > 0 && tokens.every((t) => combined.includes(t)));
           if (!matchLoc) return false;
         }
 
         // Type / Category filter
-        if (selectedType !== 'All' && p.type !== selectedType) {
-          return false;
+        if (selectedType !== 'All') {
+          const pType = String(p.type || p.propertyType || '').toLowerCase().trim();
+          const selKey = selectedType.toLowerCase();
+          const matchType =
+            selKey === 'villas' ? (pType === 'villas' || pType === 'villa')
+            : selKey === 'homes' ? (pType === 'homes' || pType === 'home' || pType === 'house' || pType === 'bungalow')
+            : selKey === 'apartments' ? (pType === 'apartments' || pType === 'apartment' || pType === 'penthouses' || pType === 'penthouse')
+            : selKey === 'plots' ? (pType === 'plots' || pType === 'plot' || pType === 'land')
+            : (pType === selKey || pType.includes(selKey));
+          if (!matchType) return false;
         }
 
         // Purpose filter (Buy / Rent)
-        if (selectedPurpose !== 'All' && p.purpose !== selectedPurpose) {
-          return false;
+        if (selectedPurpose !== 'All') {
+          const pPurpose = String(p.purpose || (p.listingType === 'rent' ? 'Rent' : 'Buy')).toLowerCase().trim();
+          const selPurp = selectedPurpose.toLowerCase();
+          const isBuy = selPurp === 'buy' || selPurp === 'sale';
+          const matchesPurpose = isBuy
+            ? (pPurpose === 'buy' || pPurpose === 'sale')
+            : pPurpose === selPurp;
+          if (!matchesPurpose) return false;
         }
 
         // Price range filter

@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { 
@@ -10,14 +10,41 @@ import { usePropertyStore } from '../../context/PropertyContext';
 
 const HeroSection = () => {
   const navigate = useNavigate();
+  const { properties } = usePropertyStore();
 
   const [locationQuery, setLocationQuery] = useState('');
   const [selectedType, setSelectedType] = useState('All');
-  const [purpose, setPurpose] = useState('Buy'); // 'Buy' | 'Rent' | 'Off-Plan'
+  const [purpose, setPurpose] = useState('Buy'); // 'Buy' | 'Rent'
   const [isMuted, setIsMuted] = useState(true);
   const [isPlaying, setIsPlaying] = useState(true);
 
   const videoRef = useRef(null);
+
+  const trendingEnclaves = useMemo(() => {
+    const seen = new Set();
+    const list = [];
+    (properties || []).forEach((p) => {
+      if (p.status && !['active', 'approved'].includes(String(p.status).toLowerCase())) return;
+      let label = '';
+      if (p.locationDetails && typeof p.locationDetails === 'object') {
+        const city = (p.locationDetails.city || '').trim();
+        const state = (p.locationDetails.state || '').trim();
+        label = city && state ? `${city}, ${state}` : (city || p.locationDetails.address || '');
+      }
+      if (!label && typeof p.location === 'string') {
+        const parts = p.location.split(',').map((s) => s.trim()).filter(Boolean);
+        label = parts.length >= 2 ? `${parts[0]}, ${parts[1]}` : (parts[0] || '');
+      }
+      label = label.trim();
+      if (!label) return;
+      const key = label.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        list.push(label);
+      }
+    });
+    return list.slice(0, 6);
+  }, [properties]);
 
   const toggleSound = () => {
     if (videoRef.current) {
@@ -40,15 +67,6 @@ const HeroSection = () => {
 
   const handleSearch = (e) => {
     e?.preventDefault();
-    if (purpose === 'Off-Plan') {
-      const el = document.getElementById('off-plan-showcase');
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth' });
-        return;
-      }
-      navigate('/properties?purpose=Off-Plan');
-      return;
-    }
     const params = new URLSearchParams();
     if (locationQuery.trim()) params.append('location', locationQuery.trim());
     if (selectedType !== 'All') params.append('type', selectedType);
@@ -195,35 +213,23 @@ const HeroSection = () => {
               </div>
             </div>
 
-            {/* Purpose Selector with Sliding Pill (Buy / Rent / Off-Plan) */}
-            <div className="w-full md:w-56 text-left">
+            {/* Purpose Selector with Sliding Pill (Buy / Rent) */}
+            <div className="w-full md:w-44 text-left">
               <label className="block text-[10px] sm:text-[11px] font-semibold text-[#6E6D66] uppercase tracking-wider mb-1 sm:mb-2">
                 Acquisition
               </label>
               <div className="relative flex border border-[#DDD8CE] rounded-lg sm:rounded-xl bg-[#F8F6F2] p-1">
                 {/* Animated Sliding Pill */}
                 <div
-                  className={`absolute top-1 bottom-1 left-1 w-[calc((100%-8px)/3)] rounded-md sm:rounded-lg bg-[#1C201C] transition-transform duration-250 ease-out shadow-sm ${
-                    purpose === 'Buy'
-                      ? 'translate-x-0'
-                      : purpose === 'Rent'
-                      ? 'translate-x-full'
-                      : 'translate-x-[200%]'
+                  className={`absolute top-1 bottom-1 left-1 w-[calc((100%-8px)/2)] rounded-md sm:rounded-lg bg-[#1C201C] transition-transform duration-250 ease-out shadow-sm ${
+                    purpose === 'Buy' ? 'translate-x-0' : 'translate-x-full'
                   }`}
                 />
-                {['Buy', 'Rent', 'Off-Plan'].map((opt) => (
+                {['Buy', 'Rent'].map((opt) => (
                   <button
                     key={opt}
                     type="button"
-                    onClick={() => {
-                      setPurpose(opt);
-                      if (opt === 'Off-Plan') {
-                        const el = document.getElementById('off-plan-showcase');
-                        if (el) {
-                          el.scrollIntoView({ behavior: 'smooth' });
-                        }
-                      }
-                    }}
+                    onClick={() => setPurpose(opt)}
                     className={`relative z-10 flex-1 py-1.5 sm:py-2 text-[11px] sm:text-xs font-semibold uppercase tracking-wider rounded-md sm:rounded-lg transition-colors duration-200 text-center ${
                       purpose === opt ? 'text-white' : 'text-[#6E6D66] hover:text-[#1C201C]'
                     }`}
@@ -244,22 +250,24 @@ const HeroSection = () => {
             </button>
           </form>
 
-          {/* Quick Enclaves Suggestions (Hidden on small screen / mobile / Android) */}
-          <div className="mt-4 pt-3 border-t border-[#EAE6DE] hidden sm:flex flex-wrap items-center justify-between text-xs text-[#77766E] gap-2">
-            <span className="font-medium text-[#1C201C]">Trending Enclaves:</span>
-            <div className="flex flex-wrap gap-2">
-              {['Civil Lines Kanpur', 'Swaroop Nagar', 'Tilak Nagar', 'VIP Road & Ganga', 'Dubai Marina', 'Palm Jumeirah'].map((place) => (
-                <button
-                  key={place}
-                  type="button"
-                  onClick={() => handleQuickTagClick(place)}
-                  className="px-2.5 py-1 bg-[#F8F6F2] hover:bg-[#EBE7DF] text-[#444] hover:text-[#1C201C] border border-[#DDD8CE] rounded-lg transition-colors cursor-pointer"
-                >
-                  {place}
-                </button>
-              ))}
+          {/* Quick Enclaves Suggestions fetched dynamically from properties (Hidden on small screen / mobile) */}
+          {trendingEnclaves.length > 0 && (
+            <div className="mt-4 pt-3 border-t border-[#EAE6DE] hidden sm:flex flex-wrap items-center justify-between text-xs text-[#77766E] gap-2">
+              <span className="font-medium text-[#1C201C]">Trending Enclaves:</span>
+              <div className="flex flex-wrap gap-2">
+                {trendingEnclaves.map((place) => (
+                  <button
+                    key={place}
+                    type="button"
+                    onClick={() => handleQuickTagClick(place)}
+                    className="px-2.5 py-1 bg-[#F8F6F2] hover:bg-[#EBE7DF] text-[#444] hover:text-[#1C201C] border border-[#DDD8CE] rounded-lg transition-colors cursor-pointer"
+                  >
+                    {place}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </motion.div>
       </div>
       <svg

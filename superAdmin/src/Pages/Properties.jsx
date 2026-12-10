@@ -232,12 +232,6 @@ const Properties = () => {
       images: [newProp.image],
       featured: newProp.featured,
     };
-      latitude: lat,
-      longitude: lng,
-      coordinates: { lat, lng },
-      images: [newProp.image],
-      featured: newProp.featured,
-    };
 
     if (editingId) {
       updateProperty(editingId, payload);

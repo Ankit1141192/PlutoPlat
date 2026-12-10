@@ -696,7 +696,7 @@ export const SuperAdminProvider = ({ children }) => {
   // Property Moderation
   const approveProperty = async (id) => {
     try {
-      await SuperAdminApi.moderateProperty(id, { action: 'approve' });
+      await SuperAdminApi.moderateProperty(id, { status: 'approved' });
     } catch (err) {}
     const prop = properties.find(p => p.id === id || p._id === id);
     setProperties(prev =>
@@ -713,7 +713,7 @@ export const SuperAdminProvider = ({ children }) => {
 
   const rejectProperty = async (id, reason = 'Document verification pending') => {
     try {
-      await SuperAdminApi.moderateProperty(id, { action: 'reject', reason });
+      await SuperAdminApi.moderateProperty(id, { status: 'rejected', rejectionReason: reason });
     } catch (err) {}
     const prop = properties.find(p => p.id === id || p._id === id);
     setProperties(prev =>

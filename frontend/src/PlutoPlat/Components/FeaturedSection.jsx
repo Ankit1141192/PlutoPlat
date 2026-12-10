@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
@@ -8,20 +8,43 @@ import { usePropertyStore } from '../../context/PropertyContext';
 const TABS = ['All', 'Villas', 'Homes', 'Apartments', 'Plots'];
 const PER_PAGE = 4;
 
+const matchesCategoryTab = (property, tab) => {
+  if (tab === 'All') return true;
+  const pType = String(property.type || property.propertyType || '').toLowerCase().trim();
+  const key = tab.toLowerCase();
+  if (key === 'villas') return pType === 'villas' || pType === 'villa';
+  if (key === 'homes') return pType === 'homes' || pType === 'home' || pType === 'house' || pType === 'bungalow';
+  if (key === 'apartments') return pType === 'apartments' || pType === 'apartment' || pType === 'penthouses' || pType === 'penthouse';
+  if (key === 'plots') return pType === 'plots' || pType === 'plot' || pType === 'land';
+  return pType.includes(key) || key.includes(pType);
+};
+
+const isPublishedProperty = (property) => {
+  if (!property) return false;
+  if (property.status) {
+    const s = String(property.status).toLowerCase();
+    return s === 'active' || s === 'approved';
+  }
+  return property.verified !== false;
+};
+
 const FeaturedSection = () => {
   const { properties } = usePropertyStore();
   const [tab, setTab] = useState('All');
   const [page, setPage] = useState(0);
 
-  const filtered = properties.filter(
-    (p) => p.featured && (tab === 'All' || p.type === tab)
-  );
+  const filtered = useMemo(() => {
+    return (properties || [])
+      .filter((p) => isPublishedProperty(p) && matchesCategoryTab(p, tab))
+      .sort((a, b) => ((b.featured || b.isFeatured) ? 1 : 0) - ((a.featured || a.isFeatured) ? 1 : 0));
+  }, [properties, tab]);
 
   const totalPages = Math.ceil(filtered.length / PER_PAGE);
-  const visible = filtered.slice(page * PER_PAGE, page * PER_PAGE + PER_PAGE);
+  const safePage = Math.min(page, Math.max(totalPages - 1, 0));
+  const visible = filtered.slice(safePage * PER_PAGE, safePage * PER_PAGE + PER_PAGE);
 
   const prev = () => setPage((p) => Math.max(0, p - 1));
-  const next = () => setPage((p) => Math.min(totalPages - 1, p + 1));
+  const next = () => setPage((p) => Math.min(Math.max(totalPages - 1, 0), p + 1));
 
   // Reset page when tab changes
   const handleTab = (t) => {
@@ -83,20 +106,26 @@ const FeaturedSection = () => {
         </div>
 
         {/* ── Card grid ── */}
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={`${tab}-${page}`}
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.35 }}
-            className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-5"
-          >
-            {visible.map((property) => (
-              <PropertyCard key={property.id} property={property} />
-            ))}
-          </motion.div>
-        </AnimatePresence>
+        {visible.length === 0 ? (
+          <div className="bg-white border border-[#DDD8CE] rounded-2xl p-8 text-center text-xs sm:text-sm text-[#6E6D66]">
+            No published properties available in this category yet.
+          </div>
+        ) : (
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={`${tab}-${safePage}`}
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.35 }}
+              className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-5"
+            >
+              {visible.map((property) => (
+                <PropertyCard key={property._id || property.id} property={property} />
+              ))}
+            </motion.div>
+          </AnimatePresence>
+        )}
 
         {/* ── Footer: pagination + CTA ── */}
         <div className="mt-5 sm:mt-10 flex items-center justify-between">
@@ -104,18 +133,18 @@ const FeaturedSection = () => {
           <div className="flex items-center gap-3">
             <button
               onClick={prev}
-              disabled={page === 0}
+              disabled={safePage === 0}
               aria-label="Previous"
               className="w-10 h-10 rounded-full border border-[#DDD8CE] bg-white flex items-center justify-center text-[#1C201C] hover:bg-[#1C201C] hover:text-white hover:border-[#1C201C] transition-all duration-200 disabled:opacity-30 disabled:cursor-not-allowed"
             >
               <ChevronLeft size={18} />
             </button>
             <span className="text-xs text-[#6E6D66] font-medium tabular-nums">
-              {page + 1} / {Math.max(totalPages, 1)}
+              {safePage + 1} / {Math.max(totalPages, 1)}
             </span>
             <button
               onClick={next}
-              disabled={page >= totalPages - 1}
+              disabled={safePage >= totalPages - 1}
               aria-label="Next"
               className="w-10 h-10 rounded-full border border-[#DDD8CE] bg-white flex items-center justify-center text-[#1C201C] hover:bg-[#1C201C] hover:text-white hover:border-[#1C201C] transition-all duration-200 disabled:opacity-30 disabled:cursor-not-allowed"
             >

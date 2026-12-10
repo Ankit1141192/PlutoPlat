@@ -206,3 +206,79 @@ Once deployed, update the `BASE_URL` in `frontend/src/PlutoPlat/Services/Api.js`
 ## 8. License & Proprietary Notice
 
 © 2026 PlutoPlat. All Rights Reserved. Proprietary software for private estate brokerage and digital asset provenance.
+
+---
+
+## 9. 📢 LinkedIn Post — Freelance MERN Stack Project Showcase
+
+Copy and paste either version directly to LinkedIn:
+
+### 🚀 Option 1: High-Impact Project Launch & Storytelling (Recommended)
+
+```text
+🚀 Excited to share what I've been building as a Freelance Full Stack Developer!
+
+For the past few weeks, I’ve been working on PlutoPlat — a modern, ultra-luxury architectural real estate platform built entirely on the MERN stack with edge-ready deployment. 🏡✨
+
+Building a platform at this scale requires more than just basic CRUD operations. Here is a look under the hood at the engineering decisions and architecture:
+
+🔹 3 Dedicated Portals & Role-Based Access Control (RBAC):
+• Buyer Portal: High-performance showroom, curated property search, saved residences, and inquiry submission.
+• Broker / Agent Desk: Property listing workspace (submitted in 'Pending Review' state) with a 5-stage lead management pipeline (New ➔ Viewing ➔ Closed).
+• SuperAdmin HQ: 1-click listing moderation & approvals, global leads oversight, user role governance, and subscription management.
+
+🔹 Security & Reliability First:
+• Implemented JWT authentication and 12-round salted bcrypt encryption.
+• Built an automatic 5-attempt failed login threshold with 30-minute lockout protection against brute-force attacks.
+• Integrated an immutable security audit logging ledger tracking every critical platform action.
+
+🔹 Cloud & Edge Deployment:
+• Architected dual backend support: traditional Node.js/Express.js server runtime alongside Cloudflare Workers edge execution for low-latency worldwide delivery.
+• MongoDB Atlas with indexed schemas for rapid property queries and pipeline tracking.
+
+🛠 Tech Stack:
+• Frontend: React 19, Vite, Tailwind CSS, Framer Motion, Lucide React
+• Backend: Node.js, Express.js, Cloudflare Workers (Wrangler)
+• Database: MongoDB Atlas, Mongoose
+• Security: JWT, Helmet, Rate Limiting, Audit Logging
+
+I’m really proud of how this freelance project turned out — especially balancing clean UI design with strict security and multi-tenant workflows.
+
+💬 I’d love to hear your thoughts and feedback!
+👉 Check out the live demo / code: [Insert Your Link]
+
+Currently open to exciting freelance projects and Full Stack Developer opportunities. Feel free to DM or reach out! 📩
+
+#MERNStack #FullStackDeveloper #FreelanceDeveloper #ReactJS #NodeJS #MongoDB #TailwindCSS #WebDevelopment #JavaScript #SoftwareEngineering #Cloudflare
+```
+
+---
+
+### 💻 Option 2: Technical Deep-Dive & Architecture Focused
+
+```text
+🛠️ Engineering a multi-tenant Real Estate Platform on the MERN Stack | Freelance Project Highlights
+
+As a freelance developer, client requirements often challenge you to build systems that are scalable, secure, and intuitive.
+
+My latest project, PlutoPlat, is an enterprise-grade real estate platform designed for luxury estates. Here are some key engineering highlights:
+
+🔑 Granular RBAC Architecture:
+Engineered strict segregation between Buyers, Sellers/Brokers, and Platform Owners across three dedicated dashboards with route guards and context-based state synchronization.
+
+🛡️ Production-Grade Security:
+• 5-attempt brute-force protection with automated account lockout.
+• JWT Bearer tokens with centralized error handling & security middleware.
+• Immutable audit log schema recording events across AUTH, PROPERTY, and USER modules.
+
+⚡ Edge Performance:
+Configured backend services to run seamlessly on Cloudflare Workers (using nodejs_compat) in addition to a standard Node.js/Express server, drastically reducing edge API latencies.
+
+Tech Stack: React.js | Node.js | Express.js | MongoDB Atlas | Tailwind CSS | Cloudflare Workers
+
+Looking for a developer to turn your product vision into production-ready software? Let’s connect!
+
+#MERN #React #NodeJS #MongoDB #Freelancing #SoftwareDevelopment #TechCommunity
+```
+
+

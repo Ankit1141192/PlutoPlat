@@ -35,7 +35,7 @@ const SearchResults = () => {
   const filteredProperties = useMemo(() => {
     return properties.filter((p) => {
       if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
+        const q = searchQuery.toLowerCase().trim();
         const locStr = (
           typeof p.location === 'string'
             ? p.location
@@ -46,17 +46,26 @@ const SearchResults = () => {
             ? p.address
             : (p.location?.address || '')
         ).toLowerCase();
+        const combined = `${p.title || ''} ${locStr} ${addrStr} ${p.type || ''} ${p.description || ''}`
+          .toLowerCase()
+          .replace(/[,|]+/g, ' ');
+        const tokens = q.replace(/[,|]+/g, ' ').split(/\s+/).filter(Boolean);
         const matches =
-          (p.title || '').toLowerCase().includes(q) ||
-          locStr.includes(q) ||
-          addrStr.includes(q) ||
-          (p.type || '').toLowerCase().includes(q) ||
-          (p.description || '').toLowerCase().includes(q);
+          combined.includes(q) ||
+          (tokens.length > 0 && tokens.every((t) => combined.includes(t)));
         if (!matches) return false;
       }
 
-      if (selectedType !== 'All' && p.type !== selectedType) {
-        return false;
+      if (selectedType !== 'All') {
+        const pType = String(p.type || p.propertyType || '').toLowerCase().trim();
+        const selKey = selectedType.toLowerCase();
+        const matchType =
+          selKey === 'villas' ? (pType === 'villas' || pType === 'villa')
+          : selKey === 'homes' ? (pType === 'homes' || pType === 'home' || pType === 'house' || pType === 'bungalow')
+          : selKey === 'apartments' ? (pType === 'apartments' || pType === 'apartment' || pType === 'penthouses' || pType === 'penthouse')
+          : selKey === 'plots' ? (pType === 'plots' || pType === 'plot' || pType === 'land')
+          : (pType === selKey || pType.includes(selKey));
+        if (!matchType) return false;
       }
 
       return true;

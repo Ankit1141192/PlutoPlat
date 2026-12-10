@@ -378,7 +378,9 @@ const getMyProperties = async (req, res, next) => {
  */
 const moderateProperty = async (req, res, next) => {
   try {
-    const { status, rejectionReason } = req.body;
+    const rawStatus = req.body.status || (req.body.action === 'approve' ? 'approved' : req.body.action === 'reject' ? 'rejected' : undefined);
+    const status = rawStatus;
+    const rejectionReason = req.body.rejectionReason || req.body.reason;
 
     if (!['active', 'approved', 'rejected', 'pending'].includes(status)) {
       return ApiResponse.error(res, "Invalid moderation status. Choose 'active', 'approved', 'rejected', or 'pending'.", 400);

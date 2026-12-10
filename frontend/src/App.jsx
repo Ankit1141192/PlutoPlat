@@ -16,6 +16,7 @@ import Login from './PlutoPlat/Pages/Login';
 import Register from './PlutoPlat/Pages/Register';
 import PrivacyPolicy from './PlutoPlat/Pages/PrivacyPolicy';
 import TermsConditions from './PlutoPlat/Pages/TermsConditions';
+import RefundPolicy from './PlutoPlat/Pages/RefundPolicy';
 import Profile from './PlutoPlat/Pages/Profile';
 import MyEnquiries from './PlutoPlat/Pages/MyEnquiries';
 import Notifications from './PlutoPlat/Pages/Notifications';
@@ -30,9 +31,9 @@ import DealProcess from './PlutoPlat/Pages/DealProcess';
 import MoreHub from './PlutoPlat/Pages/MoreHub';
 import Testimonials from './PlutoPlat/Pages/Testimonials';
 
-// Scroll to top on route change helper
+// Scroll to top on route pathname change helper
 const ScrollToTop = () => {
-  const { pathname, search } = useLocation();
+  const { pathname } = useLocation();
 
   useEffect(() => {
     try {
@@ -40,7 +41,7 @@ const ScrollToTop = () => {
     } catch {
       // ignore
     }
-  }, [pathname, search]);
+  }, [pathname]);
 
   return null;
 };
@@ -56,7 +57,9 @@ function MainLayout() {
       <ScrollToTop />
       <Navbar />
       <main className="flex-grow">
-        <Outlet />
+        <React.Fragment key={pathname}>
+          <Outlet />
+        </React.Fragment>
       </main>
       {!hideFooter && <Footer />}
     </div>
@@ -109,6 +112,8 @@ export default function App() {
           {/* Legal Pages */}
           <Route path="/privacy" element={<PrivacyPolicy />} />
           <Route path="/terms" element={<TermsConditions />} />
+          <Route path="/refund-policy" element={<RefundPolicy />} />
+          <Route path="/cancellation-policy" element={<RefundPolicy />} />
 
           {/* Catch-all fallback */}
           <Route path="*" element={<HomePage />} />

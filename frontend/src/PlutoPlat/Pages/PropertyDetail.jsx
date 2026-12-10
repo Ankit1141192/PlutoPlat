@@ -28,6 +28,7 @@ const PropertyDetail = () => {
 
   useEffect(() => {
     setActiveImageIndex(0);
+    setAsyncProp(null);
     try {
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     } catch {
@@ -36,21 +37,27 @@ const PropertyDetail = () => {
   }, [id]);
 
   useEffect(() => {
+    let cancelled = false;
     if (!getPropertyById(id) && id) {
       Api.getPropertyById(id)
         .then((res) => {
-          if (res?.data?.property) setAsyncProp(res.data.property);
+          if (!cancelled && res?.data?.property) {
+            setAsyncProp(res.data.property);
+          }
         })
         .catch((err) => console.warn('Direct property fetch notice:', err.message));
     }
+    return () => {
+      cancelled = true;
+    };
   }, [id, properties]);
 
+  const currentPropId = property?.id || property?._id;
   useEffect(() => {
-    const propId = property?.id || property?._id;
-    if (propId && recordRecentlyViewed) {
-      recordRecentlyViewed(propId);
+    if (currentPropId && recordRecentlyViewed) {
+      recordRecentlyViewed(currentPropId);
     }
-  }, [property?.id, property?._id, recordRecentlyViewed]);
+  }, [currentPropId, recordRecentlyViewed]);
 
   if (!property) {
     return (
@@ -72,6 +79,15 @@ const PropertyDetail = () => {
   const propId = property._id || property.id;
   const favorited = isFavorite(propId);
   const galleryImages = property.images && property.images.length > 0 ? property.images : [property.image];
+  const displayLocation = typeof property.location === 'string'
+    ? property.location
+    : [property.location?.city, property.location?.state].filter(Boolean).join(', ') || property.location?.address || 'Kanpur, Uttar Pradesh';
+  const displayAddress = typeof property.address === 'string'
+    ? property.address
+    : (typeof property.location === 'object' ? property.location?.address : '') || displayLocation;
+  const coordLat = Number(property.coordinates?.lat ?? property.latitude);
+  const coordLng = Number(property.coordinates?.lng ?? property.longitude);
+  const hasValidCoords = Number.isFinite(coordLat) && Number.isFinite(coordLng);
 
   const handleShare = () => {
     if (navigator.clipboard) {
@@ -81,7 +97,7 @@ const PropertyDetail = () => {
   };
 
   const similarProperties = properties
-    .filter((p) => (p._id || p.id) !== propId && p.type === property.type)
+    .filter((p) => String(p._id || p.id) !== String(propId) && String(p.type || '').toLowerCase() === String(property.type || '').toLowerCase())
     .slice(0, 3);
 
   return (
@@ -194,7 +210,7 @@ const PropertyDetail = () => {
             </p>
             <p className="flex items-center text-xs text-[#6E6D66]">
               <MapPin size={14} className="mr-1 text-[#B49A70]" />
-              <span>{property.address || property.location}</span>
+              <span>{displayAddress}</span>
             </p>
           </div>
 
@@ -262,7 +278,7 @@ const PropertyDetail = () => {
           )}
 
           {/* Amenities & Security */}
-          {property.amenities && (
+          {Array.isArray(property.amenities) && property.amenities.length > 0 && (
             <div>
               <h3 className="font-serif text-xl text-[#1C201C] font-normal mb-4">
                 Amenities & Private Infrastructure
@@ -282,7 +298,7 @@ const PropertyDetail = () => {
           )}
 
           {/* Geospatial Provenance & Interactive Property Location Map */}
-          {property.coordinates && (
+          {hasValidCoords && (
             <div className="pt-8 border-t border-[#EAE6DE]">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-4 gap-2">
                 <div>
@@ -295,12 +311,12 @@ const PropertyDetail = () => {
                   </h3>
                 </div>
                 <div className="text-xs text-[#77766E] font-mono bg-white px-3 py-1.5 rounded-md border border-[#DDD8CE]">
-                  GPS: {property.coordinates.lat.toFixed(4)}° N, {property.coordinates.lng.toFixed(4)}° {property.coordinates.lng < 0 ? 'W' : 'E'}
+                  GPS: {coordLat.toFixed(4)}° N, {coordLng.toFixed(4)}° {coordLng < 0 ? 'W' : 'E'}
                 </div>
               </div>
 
               <p className="text-xs text-[#6E6D66] mb-4 font-light">
-                Situated in prestigious <strong className="font-semibold text-[#1C201C]">{property.location}</strong> ({property.address}). Verified against municipal cadastre & land registry.
+                Situated in prestigious <strong className="font-semibold text-[#1C201C]">{displayLocation}</strong> ({displayAddress}). Verified against municipal cadastre & land registry.
               </p>
 
               <div className="rounded-2xl overflow-hidden border border-[#E5E0D8] shadow-md">
@@ -319,7 +335,7 @@ const PropertyDetail = () => {
                   <span>Cadastral Boundary Authenticated by PlutoPlat</span>
                 </span>
                 <a
-                  href={`https://www.google.com/maps/search/?api=1&query=${property.coordinates.lat},${property.coordinates.lng}`}
+                  href={`https://www.google.com/maps/search/?api=1&query=${coordLat},${coordLng}`}
                   target="_blank"
                   rel="noreferrer"
                   className="text-xs font-semibold text-[#B49A70] hover:text-[#1C201C] inline-flex items-center gap-1"
@@ -398,7 +414,7 @@ const PropertyDetail = () => {
                 <a
                   href={`https://wa.me/919956346155?text=Hello%20PlutoPlat,%20I%20am%20inquiring%20about%20*${encodeURIComponent(
                     property.title
-                  )}*%20(${property.location}).%20Please%20share%20details.`}
+                  )}*%20(${encodeURIComponent(displayLocation)}).%20Please%20share%20details.`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full py-3 bg-[#E8F8F3] border border-[#A7E6D1] text-[#00A884] text-xs uppercase tracking-widest font-semibold rounded-xs hover:bg-[#d6f4ea] transition-colors flex items-center justify-center gap-2 cursor-pointer"
@@ -437,7 +453,7 @@ const PropertyDetail = () => {
 
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-6">
             {similarProperties.map((p) => (
-              <PropertyCard key={p.id} property={p} />
+              <PropertyCard key={p._id || p.id} property={p} />
             ))}
           </div>
         </div>

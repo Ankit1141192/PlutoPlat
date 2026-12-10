@@ -55,6 +55,7 @@ const companyLinks = [
 const legalLinks = [
   { to: '/privacy', label: 'Privacy policy' },
   { to: '/terms', label: 'Terms of service' },
+  { to: '/refund-policy', label: 'Cancellation & refund' },
 ];
 
 const OFFICE_QUERY = 'Civil Lines Kanpur';

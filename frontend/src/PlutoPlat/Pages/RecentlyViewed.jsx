@@ -65,7 +65,7 @@ const RecentlyViewed = () => {
 
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-5 md:gap-8">
               {recentlyViewedProperties.map((property) => (
-                <PropertyCard key={property.id} property={property} />
+                <PropertyCard key={property._id || property.id} property={property} />
               ))}
             </div>
           </div>

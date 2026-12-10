@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useMemo, useRef } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { PROPERTIES } from '../data/propertiesData';
 import { CATEGORIES } from '../data/categoriesData';
 import { AGENTS, TESTIMONIALS, STATS, FAQS } from '../data/testimonialsData';
@@ -308,12 +308,7 @@ export const PropertyProvider = ({ children }) => {
       if (saved !== null) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          // Clear stale mock cache if previously stored with more than the active database listing
-          if (parsed.length > 1) {
-            try { localStorage.removeItem('plutoplat_properties_db'); } catch {}
-          } else {
-            return parsed.filter(p => !deleted.has(String(p._id || p.id)) && !deleted.has(String(p.title)));
-          }
+          return parsed.filter(p => !deleted.has(String(p._id || p.id)) && !deleted.has(String(p.title)));
         }
       }
       return PROPERTIES.filter(p => !deleted.has(String(p._id || p.id)) && !deleted.has(String(p.title))).map((p) => ({
@@ -1228,14 +1223,15 @@ export const PropertyProvider = ({ children }) => {
     });
   };
 
-  const recordRecentlyViewed = (propertyId) => {
+  const recordRecentlyViewed = useCallback((propertyId) => {
     if (!propertyId) return;
-    const numId = parseInt(propertyId, 10);
+    const idStr = String(propertyId);
     setRecentlyViewed(prev => {
-      const filtered = prev.filter(id => id !== numId);
-      return [numId, ...filtered].slice(0, 10);
+      if (prev.length > 0 && String(prev[0]) === idStr) return prev;
+      const filtered = prev.filter(id => String(id) !== idStr);
+      return [propertyId, ...filtered].slice(0, 10);
     });
-  };
+  }, []);
 
   const clearRecentlyViewed = () => {
     setRecentlyViewed([]);
@@ -1298,7 +1294,7 @@ export const PropertyProvider = ({ children }) => {
   };
 
   const featuredProperties = useMemo(
-    () => properties.filter(p => p.featured && p.verified !== false),
+    () => properties.filter(p => (p.featured || p.isFeatured) && p.verified !== false),
     [properties]
   );
 
